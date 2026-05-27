@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<ExtensionManifest Version="9.0" ExtensionBundleId="com.flexease.panel" ExtensionBundleVersion="1.2.0">
+  <ExtensionList>
+    <Extension Id="com.flexease.panel" Version="1.2.0"/>
+  </ExtensionList>
+  <ExecutionEnvironment>
+    <HostList>
+    <!-- After Effects (AEFT) -->
+    <Host Name="AEFT" Version="15.0" />
+    <!-- Premiere Pro (PPRO) -->
+    <Host Name="PPRO" Version="12.0" />
+</HostList>
+    <LocaleList>
+      <Locale Code="All"/>
+    </LocaleList>
+    <RequiredRuntimeList>
+      <RequiredRuntime Name="CSXS" Version="9.0"/>
+    </RequiredRuntimeList>
+  </ExecutionEnvironment>
+  <DispatchInfoList>
+    <Extension Id="com.flexease.panel">
+      <DispatchInfo>
+        <Resources>
+          <MainPath>./dist/index.html</MainPath>
+          <ScriptPath>./host/index.jsx</ScriptPath>
+          <CEFCommandLine>
+            <Parameter>--allow-file-access-from-files</Parameter>
+          </CEFCommandLine>
+        </Resources>
+        <Lifecycle>
+          <AutoVisible>true</AutoVisible>
+          <Persistent>true</Persistent>
+        </Lifecycle>
+        <UI>
+          <Type>Panel</Type>
+          <Menu>FlexEase</Menu>
+          <Geometry>
+            <Size>
+              <Height>600</Height>
+              <Width>380</Width>
+            </Size>
+            <MinSize>
+              <Height>480</Height>
+              <Width>340</Width>
+            </MinSize>
+            <MaxSize>
+              <Height>900</Height>
+              <Width>500</Width>
+            </MaxSize>
+          </Geometry>
+          <Icons>
+            <!-- Letakkan file ikon di public/icons/ -->
+            <Icon Type="Normal">./dist/icons/icon_normal.png</Icon>
+            <Icon Type="RollOver">./dist/icons/icon_hover.png</Icon>
+            <Icon Type="DarkNormal">./dist/icons/icon_dark.png</Icon>
+            <Icon Type="DarkRollOver">./dist/icons/icon_dark_hover.png</Icon>
+          </Icons>
+        </UI>
+      </DispatchInfo>
+    </Extension>
+  </DispatchInfoList>
+</ExtensionManifest>
+
