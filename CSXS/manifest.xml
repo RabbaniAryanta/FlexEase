@@ -21,7 +21,7 @@
     <Extension Id="com.flexease.panel">
       <DispatchInfo>
         <Resources>
-          <MainPath>./dist/index.html</MainPath>
+          <MainPath>./build/index.html</MainPath>
           <ScriptPath>./host/index.jsx</ScriptPath>
           <CEFCommandLine>
             <Parameter>--allow-file-access-from-files</Parameter>

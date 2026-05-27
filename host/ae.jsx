@@ -185,10 +185,10 @@ function findCriticalPoints(x1, y1, x2, y2) {
         xs.push(tx);
     }
     xs.push(0); xs.push(1);
-    xs.sort(function(a, b) { return a - b; });
+    xs.sort(function (a, b) { return a - b; });
     var cleanXs = [xs[0]];
     for (var j = 1; j < xs.length; j++) {
-        if (Math.abs(xs[j] - xs[j-1]) > 0.001) cleanXs.push(xs[j]);
+        if (Math.abs(xs[j] - xs[j - 1]) > 0.001) cleanXs.push(xs[j]);
     }
     return cleanXs;
 }
@@ -322,7 +322,7 @@ function applyBezierSmartBakeToProp(prop, p) {
         selectedKeys = [];
         for (var k = 1; k <= prop.numKeys; k++) selectedKeys.push(k);
     }
-    
+
     if (selectedKeys.length < 2) return count;
 
     var firstKey = selectedKeys[0];
@@ -370,7 +370,7 @@ function applyBezierSmartBakeToProp(prop, p) {
     for (var k = fIdx; k <= lIdx; k++) allKeyTimes.push(prop.keyTime(k));
 
     for (var k = fIdx; k <= lIdx; k++) {
-        var ki = k - fIdx; 
+        var ki = k - fIdx;
         var xNorm = duration > 0 ? (prop.keyTime(k) - t1) / duration : 0;
         xNorm = Math.max(0, Math.min(1, xNorm));
 
@@ -381,7 +381,7 @@ function applyBezierSmartBakeToProp(prop, p) {
             var segWidthRight = ki < allKeyTimes.length - 1 ? (prop.keyTime(fIdx + ki + 1) - t1) / duration - xNorm : 1 - xNorm;
 
             var inInf;
-            if (k === fIdx) { inInf = 33.33; } 
+            if (k === fIdx) { inInf = 33.33; }
             else {
                 var absSlope = Math.abs(slope);
                 if (absSlope < 0.1) inInf = 99;
@@ -389,7 +389,7 @@ function applyBezierSmartBakeToProp(prop, p) {
             }
 
             var outInf;
-            if (k === lIdx) { outInf = 33.33; } 
+            if (k === lIdx) { outInf = 33.33; }
             else {
                 var absSlope2 = Math.abs(slope);
                 if (absSlope2 < 0.1) outInf = 99;
@@ -420,22 +420,24 @@ function applyElastic(jsonParams) {
         "var decay = " + p.decay.toFixed(4) + ";",
         "var isMirrored = " + isMirrored + ";",
         "var n = numKeys;",
-        "if (n < 2) value;",
-        "else {",
+        "var finalResult = value;",
+        "if (n >= 2) {",
         "  var t1 = key(1).time; var t2 = key(n).time;",
         "  var v1 = key(1).value; var v2 = key(n).value;",
-        "  var t = (time - t1) / (t2 - t1); t = Math.max(0, Math.min(1, t));",
+        "  var t = (t2 - t1) === 0 ? 0 : (time - t1) / (t2 - t1);",
+        "  t = Math.max(0, Math.min(1, t));",
         "  if (isMirrored) t = 1 - t;",
         "  var ease = 1 - amp * Math.exp(-decay * t) * Math.cos(freq * Math.PI * 2 * t);",
         "  var finalEase = isMirrored ? (1 - ease) : ease;",
         "  if (v1.length) {",
-        "    var result = [];",
-        "    for (var i = 0; i < v1.length; i++) result[i] = v1[i] + (v2[i] - v1[i]) * finalEase;",
-        "    result;",
+        "    var resArr = [];",
+        "    for (var i = 0; i < v1.length; i++) resArr.push(v1[i] + (v2[i] - v1[i]) * finalEase);",
+        "    finalResult = resArr;",
         "  } else {",
-        "    v1 + (v2 - v1) * finalEase;",
+        "    finalResult = v1 + (v2 - v1) * finalEase;",
         "  }",
-        "}"
+        "}",
+        "finalResult;"
     ].join("\n");
     try {
         var count = applyExpressionToSelected(exprTemplate);
@@ -457,27 +459,29 @@ function applyBounce(jsonParams) {
         "var stiffness = " + p.stiffness.toFixed(4) + ";",
         "var isMirrored = " + isMirrored + ";",
         "var n = numKeys;",
-        "if (n < 2) value;",
-        "else {",
+        "var finalResult = value;",
+        "if (n >= 2) {",
         "  var t1 = key(1).time; var t2 = key(n).time;",
         "  var v1 = key(1).value; var v2 = key(n).value;",
-        "  var t = (time - t1) / (t2 - t1); t = Math.max(0, Math.min(1, t));",
+        "  var t = (t2 - t1) === 0 ? 0 : (time - t1) / (t2 - t1);",
+        "  t = Math.max(0, Math.min(1, t));",
         "  if (isMirrored) t = 1 - t;",
         "  var segs = bounces + 1;",
         "  var seg = Math.min(Math.floor(t * segs), segs - 1);",
         "  var segStart = seg / segs; var segEnd = (seg + 1) / segs;",
         "  var segMid = (segStart + segEnd) / 2; var halfWidth = (segEnd - segStart) / 2;",
-        "  var nt = (t - segMid) / halfWidth;",
+        "  var nt = halfWidth === 0 ? 0 : (t - segMid) / halfWidth;",
         "  var ease = 1 - Math.pow(stiffness, seg) * (1 - nt * nt);",
         "  var finalEase = isMirrored ? (1 - ease) : ease;",
         "  if (v1.length) {",
-        "    var result = [];",
-        "    for (var i = 0; i < v1.length; i++) result[i] = v1[i] + (v2[i] - v1[i]) * finalEase;",
-        "    result;",
+        "    var resArr = [];",
+        "    for (var i = 0; i < v1.length; i++) resArr.push(v1[i] + (v2[i] - v1[i]) * finalEase);",
+        "    finalResult = resArr;",
         "  } else {",
-        "    v1 + (v2 - v1) * finalEase;",
+        "    finalResult = v1 + (v2 - v1) * finalEase;",
         "  }",
-        "}"
+        "}",
+        "finalResult;"
     ].join("\n");
     try {
         var count = applyExpressionToSelected(exprTemplate);
@@ -528,26 +532,26 @@ function applyStepsToProp(prop, steps, position) {
         selectedKeys = [];
         for (var k = 1; k <= prop.numKeys; k++) selectedKeys.push(k);
     }
-    
+
     if (selectedKeys.length < 2) return count;
 
     var firstKey = selectedKeys[0];
     var lastKey = selectedKeys[selectedKeys.length - 1];
 
     if (firstKey === lastKey) return count;
-    
+
     var t1 = prop.keyTime(firstKey);
     var t2 = prop.keyTime(lastKey);
     var v1 = prop.keyValue(firstKey);
     var v2 = prop.keyValue(lastKey);
     var duration = t2 - t1;
-    
+
     for (var k = lastKey - 1; k > firstKey; k--) {
         prop.removeKey(k);
     }
-    
+
     prop.setInterpolationTypeAtKey(firstKey, KeyframeInterpolationType.HOLD, KeyframeInterpolationType.HOLD);
-    
+
     for (var s = 1; s < steps; s++) {
         var fraction;
         var valFraction = s / steps;
@@ -563,7 +567,7 @@ function applyStepsToProp(prop, steps, position) {
         } else {
             val = v1 + (v2 - v1) * valFraction;
         }
-        
+
         var newKeyIdx = prop.addKey(t);
         prop.setValueAtKey(newKeyIdx, val);
         prop.setInterpolationTypeAtKey(newKeyIdx, KeyframeInterpolationType.HOLD, KeyframeInterpolationType.HOLD);
@@ -573,123 +577,123 @@ function applyStepsToProp(prop, steps, position) {
 }
 
 function applyCustomPath(jsonParams) {
-  var p = JSON.parse(jsonParams);
-  var mode = p.mode || "bake";
-  app.beginUndoGroup("Curve Editor: Apply Custom Path");
-  try {
-    if (mode === "bake") {
-      var result = bakeCustomPath(p.points);
-      app.endUndoGroup();
-      return JSON.stringify(result);
-    } else {
-      var expr = buildCustomPathExpression(p.points, p.isMirrored || false);
-      var count = applyExpressionToSelected(expr);
-      app.endUndoGroup();
-      return JSON.stringify({ success: true, keyframesModified: count, expression: expr });
+    var p = JSON.parse(jsonParams);
+    var mode = p.mode || "bake";
+    app.beginUndoGroup("Curve Editor: Apply Custom Path");
+    try {
+        if (mode === "bake") {
+            var result = bakeCustomPath(p.points);
+            app.endUndoGroup();
+            return JSON.stringify(result);
+        } else {
+            var expr = buildCustomPathExpression(p.points, p.isMirrored || false);
+            var count = applyExpressionToSelected(expr);
+            app.endUndoGroup();
+            return JSON.stringify({ success: true, keyframesModified: count, expression: expr });
+        }
+    } catch (e) {
+        app.endUndoGroup();
+        return JSON.stringify({ error: e.toString() });
     }
-  } catch (e) {
-    app.endUndoGroup();
-    return JSON.stringify({ error: e.toString() });
-  }
 }
 
 function bakeCustomPath(points) {
-  var comp = app.project.activeItem;
-  if (!comp || !(comp instanceof CompItem)) {
-    throw new Error("Fokus Timeline hilang. Klik area Timeline/Layer lalu coba lagi!");
-  }
-  var selProps = comp.selectedProperties;
-  if (!selProps || selProps.length === 0) {
-    throw new Error("Tidak ada properti/keyframe yang terseleksi!");
-  }
-  var totalCreated = 0;
-  for (var i = 0; i < selProps.length; i++) {
-    var prop = selProps[i];
-    if (prop.propertyType === PropertyType.PROPERTY && prop.numKeys >= 2) {
-      totalCreated += bakeToProp(prop, points);
+    var comp = app.project.activeItem;
+    if (!comp || !(comp instanceof CompItem)) {
+        throw new Error("Fokus Timeline hilang. Klik area Timeline/Layer lalu coba lagi!");
     }
-  }
-  if (totalCreated === 0) throw new Error("Tidak ada keyframe yang terseleksi!");
-  return { success: true, keyframesCreated: totalCreated };
+    var selProps = comp.selectedProperties;
+    if (!selProps || selProps.length === 0) {
+        throw new Error("Tidak ada properti/keyframe yang terseleksi!");
+    }
+    var totalCreated = 0;
+    for (var i = 0; i < selProps.length; i++) {
+        var prop = selProps[i];
+        if (prop.propertyType === PropertyType.PROPERTY && prop.numKeys >= 2) {
+            totalCreated += bakeToProp(prop, points);
+        }
+    }
+    if (totalCreated === 0) throw new Error("Tidak ada keyframe yang terseleksi!");
+    return { success: true, keyframesCreated: totalCreated };
 }
 
 function bakeToProp(prop, points) {
-  var count = 0;
-  var n = points.length;
-  var selectedKeys = prop.selectedKeys;
-  if (!selectedKeys || selectedKeys.length === 0) {
-    selectedKeys = [];
-    for (var k = 1; k <= prop.numKeys; k++) selectedKeys.push(k);
-  }
-  if (selectedKeys.length < 2) return count;
-  var firstKey = selectedKeys[0];
-  var lastKey = selectedKeys[selectedKeys.length - 1];
-  var t1 = prop.keyTime(firstKey);
-  var t2 = prop.keyTime(lastKey);
-  var v1 = prop.keyValue(firstKey);
-  var v2 = prop.keyValue(lastKey);
-  var duration = t2 - t1;
-  for (var k = lastKey - 1; k > firstKey; k--) {
-    prop.removeKey(k);
-  }
-  for (var pt = 1; pt < n - 1; pt++) {
-    var pX = points[pt].x; 
-    var pY = points[pt].y;
-    var t = t1 + pX * duration;
-    var val;
-    if (v1.length) {
-      val = [];
-      for (var d = 0; d < v1.length; d++) {
-        val[d] = v1[d] + (v2[d] - v1[d]) * pY;
-      }
-    } else {
-      val = v1 + (v2 - v1) * pY;
+    var count = 0;
+    var n = points.length;
+    var selectedKeys = prop.selectedKeys;
+    if (!selectedKeys || selectedKeys.length === 0) {
+        selectedKeys = [];
+        for (var k = 1; k <= prop.numKeys; k++) selectedKeys.push(k);
     }
-    var newKeyIdx = prop.addKey(t);
-    prop.setValueAtKey(newKeyIdx, val);
-    prop.setInterpolationTypeAtKey(
-      newKeyIdx,
-      KeyframeInterpolationType.BEZIER,
-      KeyframeInterpolationType.BEZIER
-    );
-    count++;
-  }
-  return count;
+    if (selectedKeys.length < 2) return count;
+    var firstKey = selectedKeys[0];
+    var lastKey = selectedKeys[selectedKeys.length - 1];
+    var t1 = prop.keyTime(firstKey);
+    var t2 = prop.keyTime(lastKey);
+    var v1 = prop.keyValue(firstKey);
+    var v2 = prop.keyValue(lastKey);
+    var duration = t2 - t1;
+    for (var k = lastKey - 1; k > firstKey; k--) {
+        prop.removeKey(k);
+    }
+    for (var pt = 1; pt < n - 1; pt++) {
+        var pX = points[pt].x;
+        var pY = points[pt].y;
+        var t = t1 + pX * duration;
+        var val;
+        if (v1.length) {
+            val = [];
+            for (var d = 0; d < v1.length; d++) {
+                val[d] = v1[d] + (v2[d] - v1[d]) * pY;
+            }
+        } else {
+            val = v1 + (v2 - v1) * pY;
+        }
+        var newKeyIdx = prop.addKey(t);
+        prop.setValueAtKey(newKeyIdx, val);
+        prop.setInterpolationTypeAtKey(
+            newKeyIdx,
+            KeyframeInterpolationType.BEZIER,
+            KeyframeInterpolationType.BEZIER
+        );
+        count++;
+    }
+    return count;
 }
 
 function buildCustomPathExpression(points, isMirrored) {
-  var xArr = [];
-  var yArr = [];
-  for (var i = 0; i < points.length; i++) {
-    xArr.push(points[i].x.toFixed(4));
-    yArr.push(points[i].y.toFixed(4));
-  }
-  return [
-    "// Custom Path",
-    "var isMirrored = " + isMirrored + ";",
-    "var pX = [" + xArr.join(",") + "];",
-    "var pY = [" + yArr.join(",") + "];",
-    "var n = numKeys;",
-    "if (n < 2) value;",
-    "else {",
-    "  var t1 = key(1).time; var t2 = key(n).time;",
-    "  var v1 = key(1).value; var v2 = key(n).value;",
-    "  var t = (time - t1) / (t2 - t1); t = Math.max(0, Math.min(1, t));",
-    "  if (isMirrored) t = 1 - t;",
-    "  var idx = 0;",
-    "  for(var i=0; i<pX.length-1; i++){ if(t>=pX[i] && t<=pX[i+1]){ idx=i; break; } }",
-    "  var tNorm = (t - pX[idx]) / (pX[idx+1] - pX[idx]);",
-    "  var ease = pY[idx] + tNorm * (pY[idx+1] - pY[idx]);",
-    "  var finalEase = isMirrored ? (1 - ease) : ease;",
-    "  if (v1.length) {",
-    "    var result = [];",
-    "    for (var i = 0; i < v1.length; i++) result[i] = v1[i] + (v2[i] - v1[i]) * finalEase;",
-    "    result;",
-    "  } else {",
-    "    v1 + (v2 - v1) * finalEase;",
-    "  }",
-    "}"
-  ].join("\n");
+    var xArr = [];
+    var yArr = [];
+    for (var i = 0; i < points.length; i++) {
+        xArr.push(points[i].x.toFixed(4));
+        yArr.push(points[i].y.toFixed(4));
+    }
+    return [
+        "// Custom Path",
+        "var isMirrored = " + isMirrored + ";",
+        "var pX = [" + xArr.join(",") + "];",
+        "var pY = [" + yArr.join(",") + "];",
+        "var n = numKeys;",
+        "if (n < 2) value;",
+        "else {",
+        "  var t1 = key(1).time; var t2 = key(n).time;",
+        "  var v1 = key(1).value; var v2 = key(n).value;",
+        "  var t = (time - t1) / (t2 - t1); t = Math.max(0, Math.min(1, t));",
+        "  if (isMirrored) t = 1 - t;",
+        "  var idx = 0;",
+        "  for(var i=0; i<pX.length-1; i++){ if(t>=pX[i] && t<=pX[i+1]){ idx=i; break; } }",
+        "  var tNorm = (t - pX[idx]) / (pX[idx+1] - pX[idx]);",
+        "  var ease = pY[idx] + tNorm * (pY[idx+1] - pY[idx]);",
+        "  var finalEase = isMirrored ? (1 - ease) : ease;",
+        "  if (v1.length) {",
+        "    var result = [];",
+        "    for (var i = 0; i < v1.length; i++) result[i] = v1[i] + (v2[i] - v1[i]) * finalEase;",
+        "    result;",
+        "  } else {",
+        "    v1 + (v2 - v1) * finalEase;",
+        "  }",
+        "}"
+    ].join("\n");
 }
 
 function applyExpressionToSelected(expressionString) {
@@ -788,6 +792,6 @@ function getPlayheadInfo() {
                 }
             }
         }
-    } catch(e) { result.error = e.toString(); }
+    } catch (e) { result.error = e.toString(); }
     return JSON.stringify(result);
 }
